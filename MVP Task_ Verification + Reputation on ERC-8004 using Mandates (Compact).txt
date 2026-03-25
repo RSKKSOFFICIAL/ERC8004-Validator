@@ -1,0 +1,53 @@
+﻿MVP Task: Verification + Reputation on ERC-8004 using Mandates (Compact)
+Goal
+Build a minimal verification protocol on top of the ERC-8004 Validation Registry that produces a 0–100 validation score for an agent task, using:
+* a signed Mandate
+* an action receipt (agent’s output)
+* ranking derived primarily from the Mandate core attributes (primitive-specific fields)
+What you need to build
+1) Router (the validator address)
+A single Router address is used as the validatorAddress in validationRequest(...).
+This serves as the entrypoint to the verification protocol
+Router responsibilities
+* Accept / watch validation requests targeted to the Router.
+* Fetch the request payload from requestURI and verify requestHash.
+* Read mandate.core.kind (e.g., swap@1) and route to the right verifiers.
+* Aggregate verifier scores → compute finalScore = average(scores).
+* Submit validationResponse(...) to the Validation Registry with finalScore (0–100).
+2) Verifiers (specialized scoring modules)
+Each verifier returns score: 0–100 + notes.
+Core rule: scoring/ranking is done on top of the Mandate core attributes (plus receipt checks).
+MVP must include at least 2 verifiers
+1. Mandate Integrity Verifier
+   * validate required fields + deadline
+   * verify client/server signatures
+2. Primitive Receipt Verifier (pick 1 primitive for MVP)
+   * example: swap@1
+   * validate the action receipt matches mandate.core.payload (tokenIn/out, amounts, constraints, chain, etc.)
+3) Reputation / Trust view (minimal)
+Expose a simple endpoint or CLI:
+* given an agentId, show average/latest validation score(s) from the Validation Registry (and optionally reputation later).
+Inputs / Outputs
+Validation request payload (at requestURI) should contain
+* agentId
+* full mandate (including core.kind, core.payload, signatures)
+* receipt (tx hash or other evidence)
+Router output
+* onchain validationResponse with final 0–100 score
+* responseURI containing score breakdown + evidence
+Deliverables
+* Router service (EOA-based is fine for MVP) + minimal wiring to ERC-8004 contracts
+* 2 verifiers (integrity + 1 primitive receipt verifier)
+* trust snapshot endpoint/CLI
+* README with:
+   * how to run end-to-end
+   * how to add a new verifier / new core.kind
+
+
+
+
+Success criteria
+* End-to-end flow works: Mandate + receipt → routed scoring → aggregated score → posted to Validation Registry
+* Scoring logic clearly ties to mandate.core attributes (receipt used to validate execution against those attributes)
+* Clean, extensible interfaces + good DevRel-grade docs
+* Bonus Points: If you can encode sybil resistance in verification
